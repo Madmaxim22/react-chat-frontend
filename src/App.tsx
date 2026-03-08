@@ -1,11 +1,12 @@
-import './App.css'
+import './App.css';
+import { getUserId } from './utils/storage';
 
-function App() {
+export default function App() {
+    const userId = getUserId();
 
-  return (
-    <>
-    </>
-  )
+    return (
+        <div>
+            <h1>Chat</h1>
+        </div>
+    )
 }
-
-export default App
