@@ -1,9 +1,8 @@
 const API_URL = import.meta.env.VITE_API_URL;
-import { v4 as uuidv4 } from 'uuid';
 
 export interface Message{
     id: number;
-    userId: typeof uuidv4;
+    userId: string;
     content: string;
 }
 
