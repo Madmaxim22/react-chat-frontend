@@ -3,9 +3,10 @@ import { useState } from "react";
 interface MessageFormProps {
     onAdded: (messageContent: string) => void;
     isSending: boolean;
+    error: string | null;
 }
 
-function MessageForm({ onAdded, isSending }: MessageFormProps) {
+function MessageForm({ onAdded, isSending, error }: MessageFormProps) {
     const [messageContent, setMessageContent] = useState('');
 
     const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
@@ -33,6 +34,7 @@ function MessageForm({ onAdded, isSending }: MessageFormProps) {
                 {isSending && <span className="btn-spinner" aria-hidden="true" />}
                 <span>{isSending ? 'Отправка...' : 'Отправить'}</span>
             </button>
+            {error && <p className="form-error-text">{error}</p>}
         </form>
     );
 }

@@ -23,7 +23,8 @@ export default function App() {
 
     const fetchMessages = useCallback(async () => {
         setError(null);
-        setLoading((prev) => (prev ? prev : messages.length === 0));
+        // всегда показываем состояние загрузки на время любого запроса
+        setLoading(true);
 
         try {
             const lastMessageId = getLastMessageId(messages);
@@ -91,9 +92,14 @@ export default function App() {
                     </button>
                 </div>
             )}
-            <MessagesList messages={messages} userId={userId} />
-            {sendError && <p className="status-error-text">{sendError}</p>}
-            <MessageForm onAdded={handleAddMessage} isSending={isSending} />
+            <MessagesList
+                messages={messages}
+                userId={userId}
+                isLoading={loading}
+                isConnected={!error}
+                hasError={Boolean(error)}
+            />
+            <MessageForm onAdded={handleAddMessage} isSending={isSending} error={sendError} />
         </div>
     );
 }
