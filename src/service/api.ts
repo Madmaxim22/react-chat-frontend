@@ -1,6 +1,12 @@
 const API_URL = import.meta.env.VITE_API_URL;
 
-export interface Message{
+export interface Message {
+    id: number;
+    userId: string;
+    content: string;
+}
+
+export interface NewMessagePayload {
     id: number;
     userId: string;
     content: string;
@@ -15,21 +21,20 @@ async function checkResponse(response: Response): Promise<Response> {
 }
 
 export const messagesAPI = {
-    getLastMessages: async (): Promise<Message[]> => {
-        const response = await fetch(API_URL);
+    getLastMessages: async (lastMessageId: number): Promise<Message[]> => {
+        const response = await fetch(`${API_URL}?from=${lastMessageId}`);
         await checkResponse(response);
         return response.json();
     },
 
-    create: async (message: Message): Promise<Message> => {
+    create: async (message: NewMessagePayload): Promise<void> => {
         const response = await fetch(API_URL, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
             },
-            body: JSON.stringify({ message }),
+            body: JSON.stringify(message),
         });
         await checkResponse(response);
-        return response.json();
     },
 };
