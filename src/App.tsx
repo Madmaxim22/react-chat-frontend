@@ -5,25 +5,60 @@ import { messagesAPI, type Message, type NewMessagePayload } from './service/api
 import MessageForm from './components/MessageForm';
 import MessagesList from './components/MessagesList';
 
+/**
+ * Интервал опроса сервера за новыми сообщениями.
+ *
+ * @remarks
+ * Используется в `useEffect` для настройки `setInterval`.
+ */
 const POLLING_INTERVAL_MS = 10000;
 
+/**
+ * Корневой компонент чата.
+ *
+ * @remarks
+ * Отвечает за загрузку и периодическое обновление списка сообщений,
+ * обработку ошибок, а также отправку новых сообщений.
+ */
 export default function App() {
+    /** Уникальный идентификатор пользователя, сохраняется в `localStorage`. */
     const userId = getUserId();
+
+    /** Список всех загруженных сообщений. */
     const [messages, setMessages] = useState<Message[]>([]);
+    /** Состояние загрузки сообщений с сервера. */
     const [loading, setLoading] = useState<boolean>(false);
+    /** Текст ошибки при загрузке сообщений. */
     const [error, setError] = useState<string | null>(null);
+    /** Флаг отправки нового сообщения. */
     const [isSending, setIsSending] = useState<boolean>(false);
+    /** Текст ошибки при отправке сообщения. */
     const [sendError, setSendError] = useState<string | null>(null);
 
+    /**
+     * Возвращает идентификатор последнего полученного сообщения.
+     *
+     * @param currentMessages - текущий список сообщений.
+     * @returns Идентификатор последнего сообщения или `0`, если список пуст.
+     *
+     * @remarks
+     * Значение используется при запросе к API, чтобы получить только новые сообщения.
+     */
     const getLastMessageId = useCallback(
         (currentMessages: Message[]): number =>
             currentMessages.length === 0 ? 0 : currentMessages.length,
         [],
     );
 
+    /**
+     * Загружает новые сообщения, начиная с последнего уже известного идентификатора.
+     *
+     * @remarks
+     * Обновляет состояние загрузки и ошибки, а также дополняет список сообщений
+     * новыми элементами, если они пришли с сервера.
+     */
     const fetchMessages = useCallback(async () => {
         setError(null);
-        // всегда показываем состояние загрузки на время любого запроса
         setLoading(true);
 
         try {
@@ -42,7 +77,6 @@ export default function App() {
     }, [getLastMessageId, messages]);
 
     useEffect(() => {
-        // начальная загрузка
         void fetchMessages();
 
         const interval = setInterval(() => {
@@ -52,6 +86,15 @@ export default function App() {
         return () => clearInterval(interval);
     }, [fetchMessages]);
 
+    /**
+     * Обработчик добавления нового сообщения.
+     *
+     * @param messageContent - текст сообщения, введённый пользователем.
+     *
+     * @remarks
+     * Игнорирует пустые строки, отправляет данные на сервер и
+     * обновляет состояние ошибок/отправки.
+     */
     const handleAddMessage = async (messageContent: string) => {
         if (!messageContent.trim()) {
             return;
@@ -76,6 +119,12 @@ export default function App() {
         }
     };
 
+    /**
+     * Повторная попытка загрузки сообщений после ошибки.
+     *
+     * @remarks
+     * Просто вызывает `fetchMessages` без изменения параметров.
+     */
     const handleRetryLoad = () => {
         void fetchMessages();
     };
