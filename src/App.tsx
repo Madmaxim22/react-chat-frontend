@@ -1,7 +1,6 @@
 import './App.css';
 import { useEffect, useState, useCallback } from 'react';
-import { getUserId } from './utils/storage';
-import { messagesAPI, type Message, type NewMessagePayload } from './service/api';
+import { messagesAPI, type Message, type NewMessagePayload, ChatApiError, getCurrentUser } from './service/api';
 import MessageForm from './components/MessageForm';
 import MessagesList from './components/MessagesList';
 
@@ -21,8 +20,8 @@ const POLLING_INTERVAL_MS = 10000;
  * обработку ошибок, а также отправку новых сообщений.
  */
 export default function App() {
-    /** Уникальный идентификатор пользователя, сохраняется в `localStorage`. */
-    const userId = getUserId();
+    /** Уникальный идентификатор текущего пользователя, получаемый с сервера по сессии. */
+    const [userId, setUserId] = useState<string>('');
 
     /** Список всех загруженных сообщений. */
     const [messages, setMessages] = useState<Message[]>([]);
@@ -68,9 +67,8 @@ export default function App() {
             if (lastMessages.length > 0) {
                 setMessages((prevMessages) => [...prevMessages, ...lastMessages]);
             }
-        } catch (e) {
-            const err = e as Error;
-            setError(err.message || 'Ошибка загрузки сообщений');
+        } catch {
+            setError('Не удалось загрузить сообщения. Попробуйте позже.');
         } finally {
             setLoading(false);
         }
@@ -85,6 +83,26 @@ export default function App() {
 
         return () => clearInterval(interval);
     }, [fetchMessages]);
+
+    /**
+     * При монтировании приложения запрашивает у сервера текущего пользователя.
+     *
+     * @remarks
+     * Сервер определяет пользователя по сессионному cookie и возвращает `userId`,
+     * который затем используется для выделения собственных сообщений.
+     */
+    useEffect(() => {
+        const fetchUser = async () => {
+            try {
+                const user = await getCurrentUser();
+                setUserId(user.userId);
+            } catch (e) {
+                console.error('Не удалось получить текущего пользователя', e);
+            }
+        };
+
+        void fetchUser();
+    }, []);
 
     /**
      * Обработчик добавления нового сообщения.
@@ -104,16 +122,21 @@ export default function App() {
         setIsSending(true);
 
         const payload: NewMessagePayload = {
-            id: 0,
-            userId,
             content: messageContent.trim(),
         };
 
         try {
             await messagesAPI.create(payload);
         } catch (e) {
-            const err = e as Error;
-            setSendError(err.message || 'Ошибка отправки сообщения');
+            const err = e as ChatApiError;
+
+            if (err.status === 429) {
+                setSendError('Слишком много сообщений, попробуйте через секунду.');
+            } else if (err.status === 400) {
+                setSendError('Текст сообщения пустой или слишком длинный.');
+            } else {
+                setSendError('Ошибка отправки сообщения.');
+            }
         } finally {
             setIsSending(false);
         }

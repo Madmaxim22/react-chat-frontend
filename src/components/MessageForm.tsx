@@ -48,19 +48,20 @@ function MessageForm({ onAdded, isSending, error }: MessageFormProps) {
 
     return (
         <form className="form" onSubmit={handleSubmit}>
-            <input
-                className="form-input"
-                type="text"
-                value={messageContent}
-                onChange={(e) => setMessageContent(e.target.value)}
-                placeholder="Введите сообщение..."
-            />
+            <div className="form-field">
+                <input
+                    className="form-input"
+                    type="text"
+                    value={messageContent}
+                    onChange={(e) => setMessageContent(e.target.value)}
+                    placeholder="Введите сообщение..."
+                />
+                {error && <p className="form-error-text">{error}</p>}
+            </div>
             <button className="btn-form" type="submit" disabled={isSubmitDisabled}>
                 {isSending && <span className="btn-spinner" aria-hidden="true" />}
                 <span>{isSending ? 'Отправка...' : 'Отправить'}</span>
             </button>
-            {/* показываем текст ошибки отправки под формой */}
-            {error && <p className="form-error-text">{error}</p>}
         </form>
     );
 }

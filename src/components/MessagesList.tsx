@@ -183,7 +183,6 @@ function MessagesList({ messages, userId, isLoading, isConnected, hasError }: Me
                 // свои сообщения выделяются отдельным стилем
                 const isOwn = message.userId === userId;
                 const color = userColors.get(message.userId);
-
                 return (
                     <div
                         key={message.id}

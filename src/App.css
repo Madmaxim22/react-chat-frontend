@@ -61,7 +61,7 @@ body {
 .message-other {
     align-self: flex-start;
     background: #1d4ed8;
-    color: #e0f2fe;
+    color: black;
     border-bottom-left-radius: 4px;
 }
 
@@ -75,6 +75,14 @@ body {
     display: flex;
     gap: 8px;
     margin-top: 4px;
+    align-items: flex-start;
+}
+
+.form-field {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
 }
 
 .form-input {
@@ -232,7 +240,7 @@ body {
 }
 
 .form-error-text {
-    margin: 4px 0 0;
+    margin: 0;
     font-size: 13px;
     color: #fecaca;
 }

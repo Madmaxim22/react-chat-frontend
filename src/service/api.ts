@@ -22,14 +22,10 @@ export interface Message {
  * Полезная нагрузка для создания нового сообщения.
  *
  * @remarks
- * Структура тела POST‑запроса к API.
+ * На сервер отправляется только текст сообщения, а идентификатор пользователя
+ * определяется по сессионному cookie.
  */
 export interface NewMessagePayload {
-    /** Идентификатор сообщения. На клиенте может быть заглушкой (например, `0`). */
-    id: number;
-    /** Идентификатор пользователя‑отправителя. */
-    userId: string;
-    /** Текст сообщения. */
     content: string;
 }
 
@@ -49,6 +45,50 @@ async function checkResponse(response: Response): Promise<Response> {
 }
 
 /**
+ * Ошибка HTTP‑запроса к API чата.
+ *
+ * @remarks
+ * Содержит HTTP‑статус, чтобы вызывающий код мог различать 400/429 и прочие ошибки.
+ */
+export class ChatApiError extends Error {
+    status?: number;
+
+    constructor(message: string, status?: number) {
+        super(message);
+        this.name = "ChatApiError";
+        this.status = status;
+    }
+}
+
+/**
+ * Данные о текущем пользователе, получаемые с сервера.
+ *
+ * @remarks
+ * Сервер определяет пользователя по сессионному cookie и возвращает его идентификатор.
+ */
+export interface CurrentUser {
+    userId: string;
+}
+
+/**
+ * Получает данные о текущем пользователе по сессионному cookie.
+ *
+ * @returns Промис с объектом `CurrentUser`.
+ *
+ * @remarks
+ * Ожидается, что на стороне сервера существует эндпоинт `/me`,
+ * который возвращает JSON `{ userId: string }`.
+ */
+export async function getCurrentUser(): Promise<CurrentUser> {
+    const response = await fetch(`${API_URL}/me`, {
+        // отправляем сессионный cookie, по которому сервер определяет пользователя
+        credentials: "include",
+    });
+    await checkResponse(response);
+    return response.json() as Promise<CurrentUser>;
+}
+
+/**
  * Клиент для работы с ресурсом сообщений.
  */
 export const messagesAPI = {
@@ -62,7 +102,9 @@ export const messagesAPI = {
      * Используется для эмуляции "реалтайма" через периодический опрос.
      */
     getLastMessages: async (lastMessageId: number): Promise<Message[]> => {
-        const response = await fetch(`${API_URL}?from=${lastMessageId}`);
+        const response = await fetch(`${API_URL}?from=${lastMessageId}`, {
+            credentials: "include",
+        });
         await checkResponse(response);
         return response.json();
     },
@@ -79,8 +121,18 @@ export const messagesAPI = {
             headers: {
                 'Content-Type': 'application/json',
             },
-            body: JSON.stringify(message),
+            credentials: "include",
+            body: JSON.stringify({ content: message.content }),
         });
-        await checkResponse(response);
+        if (!response.ok) {
+            const fallbackMessage =
+                response.status === 400
+                    ? "Некорректное сообщение."
+                    : response.status === 429
+                        ? "Слишком много сообщений, попробуйте позже."
+                        : "Ошибка отправки сообщения.";
+
+            throw new ChatApiError(fallbackMessage, response.status);
+        }
     },
 };
