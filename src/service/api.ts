@@ -80,7 +80,7 @@ export interface CurrentUser {
  * который возвращает JSON `{ userId: string }`.
  */
 export async function getCurrentUser(): Promise<CurrentUser> {
-    const response = await fetch(`${API_URL}/me`, {
+    const response = await fetch(`${API_URL}/messages/me`, {
         // отправляем сессионный cookie, по которому сервер определяет пользователя
         credentials: "include",
     });
@@ -102,7 +102,7 @@ export const messagesAPI = {
      * Используется для эмуляции "реалтайма" через периодический опрос.
      */
     getLastMessages: async (lastMessageId: number): Promise<Message[]> => {
-        const response = await fetch(`${API_URL}?from=${lastMessageId}`, {
+        const response = await fetch(`${API_URL}/messages?from=${lastMessageId}`, {
             credentials: "include",
         });
         await checkResponse(response);
@@ -116,7 +116,7 @@ export const messagesAPI = {
      * @returns Промис без значения, если запрос завершился успешно.
      */
     create: async (message: NewMessagePayload): Promise<void> => {
-        const response = await fetch(API_URL, {
+        const response = await fetch(`${API_URL}/messages`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
