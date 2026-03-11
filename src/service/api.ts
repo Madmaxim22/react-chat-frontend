@@ -2,9 +2,9 @@
  * Базовый URL HTTP‑API чата.
  *
  * @remarks
- * Берётся из переменных окружения Vite (`import.meta.env.VITE_API_URL`).
+ * Использует удалённый продакшен‑сервер Railway.
  */
-const API_URL = import.meta.env.VITE_API_URL;
+const API_URL = "https://react-chat-backend-production.up.railway.app";
 
 /**
  * Сообщение чата, возвращаемое сервером.
